@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backlog (Docs) — Kanban</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: #0f172a;
+        --panel-2: #111c33;
+        --panel-3: #162246;
+        --border: rgba(148, 163, 184, 0.18);
+        --border-strong: rgba(148, 163, 184, 0.28);
+        --text: #e5e7eb;
+        --text-2: #a8b3cf;
+        --text-3: #7c8aa8;
+        --violet: #7c3aed;
+        --violet-2: #a78bfa;
+        --cyan: #06b6d4;
+        --green: #22c55e;
+        --amber: #f59e0b;
+        --red: #ef4444;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.22);
+        --shadow-2: 0 16px 60px rgba(0, 0, 0, 0.55);
+        --radius: 12px;
+        --radius-2: 14px;
+        --gap: 14px;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(1200px 800px at 20% 0%, rgba(124, 58, 237, 0.18), transparent 60%),
+          radial-gradient(1100px 700px at 95% 20%, rgba(6, 182, 212, 0.12), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+      }
+
+      a {
+        color: var(--violet-2);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .app {
+        display: grid;
+        grid-template-rows: 56px 1fr;
+        height: 100%;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        background: rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 0 rgba(148, 163, 184, 0.1);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 260px;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.9), rgba(167, 139, 250, 0.9));
+        box-shadow: 0 10px 30px rgba(124, 58, 237, 0.25);
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .brand .sub {
+        font-size: 12px;
+        color: var(--text-3);
+        margin-top: 2px;
+      }
+      .brand-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .input,
+      .select,
+      .btn {
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(17, 28, 51, 0.75);
+        color: var(--text);
+        padding: 0 12px;
+        outline: none;
+        box-shadow: none;
+      }
+      .input {
+        width: 280px;
+      }
+      .input::placeholder {
+        color: rgba(168, 179, 207, 0.65);
+      }
+      .input:focus,
+      .select:focus {
+        border-color: rgba(124, 58, 237, 0.7);
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25);
+      }
+      .select {
+        min-width: 140px;
+        padding-right: 34px;
+      }
+
+      .btn {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .btn.primary {
+        border-color: rgba(124, 58, 237, 0.65);
+        background: rgba(124, 58, 237, 0.18);
+      }
+      .btn:hover {
+        border-color: rgba(148, 163, 184, 0.35);
+        background: rgba(17, 28, 51, 0.95);
+      }
+      .btn.primary:hover {
+        border-color: rgba(124, 58, 237, 0.85);
+        background: rgba(124, 58, 237, 0.24);
+      }
+
+      .content {
+        padding: 18px;
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 16px;
+        min-height: 0;
+      }
+
+      .sidebar {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-2);
+        box-shadow: var(--shadow);
+        padding: 14px;
+        min-height: 0;
+        overflow: auto;
+      }
+
+      .sidebar h2 {
+        margin: 0 0 10px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+
+      .meta {
+        display: grid;
+        gap: 10px;
+      }
+
+      .meta .card {
+        border: 1px solid var(--border);
+        background: rgba(17, 28, 51, 0.65);
+        border-radius: 12px;
+        padding: 12px;
+      }
+
+      .meta .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .meta .label {
+        font-size: 12px;
+        color: var(--text-3);
+      }
+      .meta .value {
+        font-size: 12px;
+        color: var(--text-2);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: rgba(168, 179, 207, 0.85);
+        line-height: 1.35;
+      }
+
+      .board {
+        min-height: 0;
+        overflow: auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(280px, 1fr));
+        gap: 14px;
+        align-content: start;
+      }
+
+      .col {
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-2);
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .col-header {
+        padding: 12px 12px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        gap: 10px;
+      }
+
+      .col-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 99px;
+        background: var(--border-strong);
+      }
+      .dot.backlog {
+        background: rgba(168, 179, 207, 0.55);
+      }
+      .dot.doing {
+        background: rgba(6, 182, 212, 0.9);
+      }
+      .dot.review {
+        background: rgba(245, 158, 11, 0.95);
+      }
+      .dot.done {
+        background: rgba(34, 197, 94, 0.95);
+      }
+
+      .col-header h3 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .count {
+        font-size: 12px;
+        color: var(--text-3);
+        border: 1px solid var(--border);
+        background: rgba(17, 28, 51, 0.65);
+        padding: 4px 8px;
+        border-radius: 999px;
+      }
+
+      .col-body {
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: auto;
+        min-height: 0;
+      }
+
+      .dropzone {
+        border: 1px dashed rgba(148, 163, 184, 0.3);
+        border-radius: 12px;
+        padding: 10px;
+        color: rgba(168, 179, 207, 0.8);
+        font-size: 12px;
+        text-align: center;
+      }
+      .dropzone.dragover {
+        border-color: rgba(124, 58, 237, 0.7);
+        background: rgba(124, 58, 237, 0.12);
+        color: var(--text);
+      }
+
+      .item {
+        background: rgba(22, 34, 70, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 12px;
+        padding: 10px 10px 8px;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+        cursor: grab;
+      }
+      .item:active {
+        cursor: grabbing;
+      }
+      .item.dragging {
+        opacity: 0.65;
+        transform: rotate(1deg);
+      }
+
+      .item-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .item-id {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: rgba(167, 139, 250, 0.95);
+      }
+
+      .item-title {
+        margin: 6px 0 0;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+
+      .badges {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        margin-left: auto;
+      }
+
+      .badge {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-radius: 999px;
+        padding: 3px 8px;
+        border: 1px solid var(--border);
+        color: var(--text-2);
+        background: rgba(17, 28, 51, 0.6);
+        white-space: nowrap;
+      }
+      .badge.p0 {
+        border-color: rgba(239, 68, 68, 0.38);
+        background: rgba(239, 68, 68, 0.12);
+        color: rgba(255, 196, 196, 0.95);
+      }
+      .badge.p1 {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: rgba(245, 158, 11, 0.13);
+        color: rgba(255, 236, 194, 0.95);
+      }
+      .badge.p2 {
+        border-color: rgba(6, 182, 212, 0.32);
+        background: rgba(6, 182, 212, 0.12);
+        color: rgba(200, 252, 255, 0.95);
+      }
+      .badge.type {
+        border-color: rgba(124, 58, 237, 0.35);
+        background: rgba(124, 58, 237, 0.12);
+        color: rgba(215, 200, 255, 0.95);
+      }
+      .badge.epic {
+        border-color: rgba(148, 163, 184, 0.22);
+        background: rgba(148, 163, 184, 0.08);
+        color: rgba(168, 179, 207, 0.95);
+      }
+
+      details {
+        margin-top: 8px;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+        padding-top: 8px;
+      }
+      summary {
+        list-style: none;
+        cursor: pointer;
+        font-size: 12px;
+        color: rgba(168, 179, 207, 0.95);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      .chev {
+        width: 18px;
+        height: 18px;
+        border-radius: 8px;
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(17, 28, 51, 0.55);
+        font-family: var(--mono);
+        font-size: 11px;
+      }
+
+      .mini {
+        display: grid;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: rgba(168, 179, 207, 0.9);
+      }
+      .mini .kv {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 10px;
+        padding: 8px 10px;
+        background: rgba(17, 28, 51, 0.5);
+      }
+      .mini .k {
+        color: rgba(168, 179, 207, 0.8);
+      }
+      .mini .v {
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 11px;
+      }
+
+      .footer-links {
+        margin-top: 12px;
+        display: grid;
+        gap: 6px;
+        font-size: 12px;
+      }
+
+      @media (max-width: 1120px) {
+        .content {
+          grid-template-columns: 1fr;
+        }
+        .board {
+          grid-template-columns: repeat(2, minmax(280px, 1fr));
+        }
+        .brand {
+          min-width: unset;
+        }
+      }
+
+      @media (max-width: 740px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+        .input {
+          width: 100%;
+        }
+        .controls {
+          width: 100%;
+          justify-content: stretch;
+        }
+        .topbar {
+          align-items: flex-start;
+          padding-top: 10px;
+          padding-bottom: 10px;
+          height: auto;
+          gap: 10px;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div class="brand-text">
+            <h1>Backlog (Docs) — Kanban</h1>
+            <div class="sub">JIRA-like · dados estáticos · arrastar e soltar</div>
+          </div>
+        </div>
+        <div class="controls">
+          <input id="q" class="input" placeholder="Buscar por ID, título, épico, prioridade..." />
+          <select id="type" class="select" title="Tipo">
+            <option value="ALL">Todos</option>
+            <option value="STORY">Stories</option>
+            <option value="TASK">Tasks</option>
+            <option value="SUBTASK">Subtasks</option>
+          </select>
+          <select id="prio" class="select" title="Prioridade">
+            <option value="ALL">Prioridade</option>
+            <option value="P0">P0</option>
+            <option value="P1">P1</option>
+            <option value="P2">P2</option>
+          </select>
+          <select id="epic" class="select" title="Épico">
+            <option value="ALL">Épico</option>
+          </select>
+          <button id="reset" class="btn" type="button" title="Limpar status salvos localmente">
+            Reset
+          </button>
+          <button id="export" class="btn primary" type="button" title="Exportar snapshot JSON do board">
+            Exportar
+          </button>
+        </div>
+      </div>
+
+      <div class="content">
+        <aside class="sidebar">
+          <h2>Visão Geral</h2>
+          <div class="meta">
+            <div class="card">
+              <div class="row">
+                <div class="label">Fonte</div>
+                <div class="value">
+                  <a href="./Backlog_Documentacao.md">Backlog_Documentacao.md</a>
+                </div>
+              </div>
+              <div class="row" style="margin-top: 8px">
+                <div class="label">Persistência</div>
+                <div class="value">LocalStorage (somente nesta máquina)</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="row">
+                <div class="label">Épicos</div>
+                <div class="value" id="kpi-epics">—</div>
+              </div>
+              <div class="row" style="margin-top: 8px">
+                <div class="label">Itens</div>
+                <div class="value" id="kpi-items">—</div>
+              </div>
+              <div class="row" style="margin-top: 8px">
+                <div class="label">P0</div>
+                <div class="value" id="kpi-p0">—</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="hint">
+                Regras:
+                <br />
+                - O board inicia com tudo em “Backlog”.
+                <br />
+                - Arraste cards entre colunas para acompanhar progresso.
+                <br />
+                - O status é salvo localmente (não altera o markdown).
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="hint">
+                Assets de telas (PNG + HTML):
+                <br />
+                <a href="./Telas%20Imagens/">docs/Telas_magens</a>
+              </div>
+              <div class="footer-links">
+                <a href="./Stitch_TeamRetro.md">Stitch_TeamRetro.md</a>
+                <a href="./DER.md">DER.md</a>
+                <a href="./Convites_e_Auth.md">Convites_e_Auth.md</a>
+                <a href="./RBAC_IAM.md">RBAC_IAM.md</a>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <main class="board" id="board">
+          <section class="col" data-status="BACKLOG">
+            <div class="col-header">
+              <div class="col-title">
+                <span class="dot backlog"></span>
+                <h3>Backlog</h3>
+              </div>
+              <span class="count" data-count="BACKLOG">0</span>
+            </div>
+            <div class="col-body" data-body="BACKLOG">
+              <div class="dropzone" data-drop="BACKLOG">Arraste cards para cá</div>
+            </div>
+          </section>
+
+          <section class="col" data-status="DOING">
+            <div class="col-header">
+              <div class="col-title">
+                <span class="dot doing"></span>
+                <h3>Em Progresso</h3>
+              </div>
+              <span class="count" data-count="DOING">0</span>
+            </div>
+            <div class="col-body" data-body="DOING">
+              <div class="dropzone" data-drop="DOING">Arraste cards para cá</div>
+            </div>
+          </section>
+
+          <section class="col" data-status="REVIEW">
+            <div class="col-header">
+              <div class="col-title">
+                <span class="dot review"></span>
+                <h3>Revisão</h3>
+              </div>
+              <span class="count" data-count="REVIEW">0</span>
+            </div>
+            <div class="col-body" data-body="REVIEW">
+              <div class="dropzone" data-drop="REVIEW">Arraste cards para cá</div>
+            </div>
+          </section>
+
+          <section class="col" data-status="DONE">
+            <div class="col-header">
+              <div class="col-title">
+                <span class="dot done"></span>
+                <h3>Concluído</h3>
+              </div>
+              <span class="count" data-count="DONE">0</span>
+            </div>
+            <div class="col-body" data-body="DONE">
+              <div class="dropzone" data-drop="DONE">Arraste cards para cá</div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      const STORAGE_KEY = "retro-docs-kanban-status-v1";
+
+      const DATA = {
+        epics: [
+          { id: "E1", title: "Base documental do projeto" },
+          { id: "E2", title: "Design e especificação de telas" },
+          { id: "E3", title: "Modelo de dados e contratos de persistência" },
+          { id: "E4", title: "Acesso, convites e política de segurança" },
+          { id: "E5", title: "Contratos de API e eventos em tempo real" },
+          { id: "E6", title: "Qualidade, entrega e governança" }
+        ],
+        items: [
+          { id: "S1.1", type: "STORY", epicId: "E1", title: "Ter um “README de entrada” completo", priority: "P0", children: ["T1.1"] },
+          { id: "T1.1", type: "TASK", epicId: "E1", title: "Criar/atualizar README.md com índice de docs", priority: null, parent: "S1.1" },
+
+          { id: "S1.2", type: "STORY", epicId: "E1", title: "Ter um guia de estrutura de pastas e convenções", priority: "P1", children: ["T1.2"] },
+          { id: "T1.2", type: "TASK", epicId: "E1", title: "Criar docs/GUIDES/Docs_conventions.md", priority: null, parent: "S1.2" },
+
+          { id: "S1.3", type: "STORY", epicId: "E1", title: "Ter visão de arquitetura e decisões registradas", priority: "P1", children: ["T1.3"] },
+          { id: "T1.3", type: "TASK", epicId: "E1", title: "Criar docs/ARCH/overview.md e docs/ARCH/adr/README.md", priority: null, parent: "S1.3" },
+
+          { id: "S2.1", type: "STORY", epicId: "E2", title: "Ter um catálogo de telas com links para PNG/HTML", priority: "P0", children: ["T2.1"] },
+          { id: "T2.1", type: "TASK", epicId: "E2", title: "Criar docs/SCREENS/catalogo.md", priority: null, parent: "S2.1" },
+
+          { id: "S2.2", type: "STORY", epicId: "E2", title: "Ter especificação “por tela” (dados, ações, estados, permissão)", priority: "P0", children: ["T2.2", "T2.3", "ST2.3.1", "ST2.3.2", "ST2.3.3", "ST2.3.4"] },
+          { id: "T2.2", type: "TASK", epicId: "E2", title: "Criar template docs/SCREENS/_template.md", priority: null, parent: "S2.2" },
+          { id: "T2.3", type: "TASK", epicId: "E2", title: "Produzir specs das telas já geradas no Stitch", priority: null, parent: "S2.2" },
+          { id: "ST2.3.1", type: "SUBTASK", epicId: "E2", title: "Spec: Sala principal (board ao vivo)", priority: null, parent: "T2.3" },
+          { id: "ST2.3.2", type: "SUBTASK", epicId: "E2", title: "Spec: Coleta e Votação em foco", priority: null, parent: "T2.3" },
+          { id: "ST2.3.3", type: "SUBTASK", epicId: "E2", title: "Spec: Auth e Convites", priority: null, parent: "T2.3" },
+          { id: "ST2.3.4", type: "SUBTASK", epicId: "E2", title: "Spec: IAM (Usuários, Grupos e Permissões)", priority: null, parent: "T2.3" },
+
+          { id: "S3.1", type: "STORY", epicId: "E3", title: "Ter um glossário de domínio e invariantes", priority: "P1", children: ["T3.1"] },
+          { id: "T3.1", type: "TASK", epicId: "E3", title: "Criar docs/DOMAIN/glossario.md", priority: null, parent: "S3.1" },
+
+          { id: "S3.2", type: "STORY", epicId: "E3", title: "Ter especificação de mapeamento DER → esquema de persistência", priority: "P0", children: ["T3.2"] },
+          { id: "T3.2", type: "TASK", epicId: "E3", title: "Criar docs/DATA/mapeamento_der_persistencia.md", priority: null, parent: "S3.2" },
+
+          { id: "S3.3", type: "STORY", epicId: "E3", title: "Ter guia de estratégia de migrations e seeds", priority: "P1", children: ["T3.3"] },
+          { id: "T3.3", type: "TASK", epicId: "E3", title: "Criar docs/DATA/migrations_seeds.md", priority: null, parent: "S3.3" },
+
+          { id: "S4.1", type: "STORY", epicId: "E4", title: "Ter uma política oficial de segurança", priority: "P0", children: ["T4.1"] },
+          { id: "T4.1", type: "TASK", epicId: "E4", title: "Criar docs/GUIDES/Security_policy.md", priority: null, parent: "S4.1" },
+
+          { id: "S4.2", type: "STORY", epicId: "E4", title: "Ter matriz de permissões “produto x papéis x features”", priority: "P0", children: ["T4.2"] },
+          { id: "T4.2", type: "TASK", epicId: "E4", title: "Criar docs/SECURITY/matriz_permissoes_mvp.md", priority: null, parent: "S4.2" },
+
+          { id: "S4.3", type: "STORY", epicId: "E4", title: "Ter catálogo de eventos de auditoria", priority: "P1", children: ["T4.3"] },
+          { id: "T4.3", type: "TASK", epicId: "E4", title: "Criar docs/SECURITY/audit_event_catalog.md", priority: null, parent: "S4.3" },
+
+          { id: "S5.1", type: "STORY", epicId: "E5", title: "Ter especificação de endpoints e payloads do MVP", priority: "P0", children: ["T5.1"] },
+          { id: "T5.1", type: "TASK", epicId: "E5", title: "Criar docs/API/api_mvp.md", priority: null, parent: "S5.1" },
+
+          { id: "S5.2", type: "STORY", epicId: "E5", title: "Ter especificação de eventos realtime e estados de conexão", priority: "P0", children: ["T5.2"] },
+          { id: "T5.2", type: "TASK", epicId: "E5", title: "Criar docs/REALTIME/event_catalog.md", priority: null, parent: "S5.2" },
+
+          { id: "S5.3", type: "STORY", epicId: "E5", title: "Ter especificação do relatório IA (prompt, privacidade e versionamento)", priority: "P1", children: ["T5.3"] },
+          { id: "T5.3", type: "TASK", epicId: "E5", title: "Criar docs/AI/report_spec.md", priority: null, parent: "S5.3" },
+
+          { id: "S6.1", type: "STORY", epicId: "E6", title: "Ter guia oficial de CI/CD e quality gate", priority: "P0", children: ["T6.1"] },
+          { id: "T6.1", type: "TASK", epicId: "E6", title: "Criar docs/GUIDES/CI&CDGuide.md", priority: null, parent: "S6.1" },
+
+          { id: "S6.2", type: "STORY", epicId: "E6", title: "Ter estratégia de testes e QA por módulo", priority: "P1", children: ["T6.2"] },
+          { id: "T6.2", type: "TASK", epicId: "E6", title: "Criar docs/QA/test_strategy.md", priority: null, parent: "S6.2" },
+
+          { id: "S6.3", type: "STORY", epicId: "E6", title: "Ter guia de logs, observabilidade e tratamento de erros", priority: "P1", children: ["T6.3"] },
+          { id: "T6.3", type: "TASK", epicId: "E6", title: "Criar docs/OPS/logging_observability.md", priority: null, parent: "S6.3" }
+        ]
+      };
+
+      const STATUS_LABELS = {
+        BACKLOG: "Backlog",
+        DOING: "Em Progresso",
+        REVIEW: "Revisão",
+        DONE: "Concluído"
+      };
+
+      function loadStatusMap() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return {};
+          return parsed;
+        } catch {
+          return {};
+        }
+      }
+
+      function saveStatusMap(map) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+      }
+
+      function buildEpicSelect() {
+        const epic = document.getElementById("epic");
+        for (const e of DATA.epics) {
+          const opt = document.createElement("option");
+          opt.value = e.id;
+          opt.textContent = `${e.id} — ${e.title}`;
+          epic.appendChild(opt);
+        }
+      }
+
+      function getEpicTitle(epicId) {
+        return DATA.epics.find((e) => e.id === epicId)?.title || epicId;
+      }
+
+      function itemMatchesFilters(item, filters) {
+        if (filters.type !== "ALL" && item.type !== filters.type) return false;
+        if (filters.priority !== "ALL" && item.priority !== filters.priority) return false;
+        if (filters.epic !== "ALL" && item.epicId !== filters.epic) return false;
+        if (filters.q) {
+          const hay = `${item.id} ${item.title} ${item.type} ${item.epicId} ${getEpicTitle(item.epicId)} ${item.priority || ""}`.toLowerCase();
+          if (!hay.includes(filters.q)) return false;
+        }
+        return true;
+      }
+
+      function badgePriority(prio) {
+        if (!prio) return "";
+        return prio.toLowerCase();
+      }
+
+      function createItemElement(item, statusMap) {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.draggable = true;
+        el.dataset.id = item.id;
+        el.dataset.type = item.type;
+        el.dataset.epic = item.epicId;
+        el.dataset.priority = item.priority || "";
+
+        const top = document.createElement("div");
+        top.className = "item-top";
+
+        const left = document.createElement("div");
+        left.style.minWidth = "0";
+
+        const id = document.createElement("div");
+        id.className = "item-id";
+        id.textContent = item.id;
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = item.title;
+
+        left.appendChild(id);
+        left.appendChild(title);
+
+        const badges = document.createElement("div");
+        badges.className = "badges";
+
+        const bType = document.createElement("span");
+        bType.className = "badge type";
+        bType.textContent = item.type;
+        badges.appendChild(bType);
+
+        if (item.priority) {
+          const bPrio = document.createElement("span");
+          bPrio.className = `badge ${badgePriority(item.priority)}`;
+          bPrio.textContent = item.priority;
+          badges.appendChild(bPrio);
+        }
+
+        const bEpic = document.createElement("span");
+        bEpic.className = "badge epic";
+        bEpic.textContent = item.epicId;
+        badges.appendChild(bEpic);
+
+        top.appendChild(left);
+        top.appendChild(badges);
+        el.appendChild(top);
+
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        const chev = document.createElement("span");
+        chev.className = "chev";
+        chev.textContent = "+";
+        summary.appendChild(chev);
+        summary.appendChild(document.createTextNode("Detalhes"));
+        details.appendChild(summary);
+
+        details.addEventListener("toggle", () => {
+          chev.textContent = details.open ? "–" : "+";
+        });
+
+        const mini = document.createElement("div");
+        mini.className = "mini";
+
+        const kvEpic = document.createElement("div");
+        kvEpic.className = "kv";
+        kvEpic.innerHTML = `<span class="k">Épico</span><span class="v">${item.epicId} · ${escapeHtml(getEpicTitle(item.epicId))}</span>`;
+        mini.appendChild(kvEpic);
+
+        const kvStatus = document.createElement("div");
+        kvStatus.className = "kv";
+        const st = statusMap[item.id] || "BACKLOG";
+        kvStatus.innerHTML = `<span class="k">Status</span><span class="v">${STATUS_LABELS[st] || st}</span>`;
+        mini.appendChild(kvStatus);
+
+        if (item.type === "STORY" && Array.isArray(item.children) && item.children.length) {
+          const kvChildren = document.createElement("div");
+          kvChildren.className = "kv";
+          kvChildren.innerHTML = `<span class="k">Itens abaixo</span><span class="v">${item.children.join(", ")}</span>`;
+          mini.appendChild(kvChildren);
+        }
+
+        if (item.parent) {
+          const kvParent = document.createElement("div");
+          kvParent.className = "kv";
+          kvParent.innerHTML = `<span class="k">Pai</span><span class="v">${item.parent}</span>`;
+          mini.appendChild(kvParent);
+        }
+
+        const kvSource = document.createElement("div");
+        kvSource.className = "kv";
+        kvSource.innerHTML = `<span class="k">Fonte</span><span class="v"><a href="./Backlog_Documentacao.md">Backlog_Documentacao.md</a></span>`;
+        mini.appendChild(kvSource);
+
+        details.appendChild(mini);
+        el.appendChild(details);
+
+        el.addEventListener("dragstart", (e) => {
+          el.classList.add("dragging");
+          e.dataTransfer.setData("text/plain", item.id);
+          e.dataTransfer.effectAllowed = "move";
+        });
+        el.addEventListener("dragend", () => {
+          el.classList.remove("dragging");
+        });
+
+        return el;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function getFilters() {
+        return {
+          q: (document.getElementById("q").value || "").trim().toLowerCase(),
+          type: document.getElementById("type").value,
+          priority: document.getElementById("prio").value,
+          epic: document.getElementById("epic").value
+        };
+      }
+
+      function render() {
+        const statusMap = loadStatusMap();
+        const filters = getFilters();
+
+        const bodies = {
+          BACKLOG: document.querySelector('[data-body="BACKLOG"]'),
+          DOING: document.querySelector('[data-body="DOING"]'),
+          REVIEW: document.querySelector('[data-body="REVIEW"]'),
+          DONE: document.querySelector('[data-body="DONE"]')
+        };
+
+        for (const k of Object.keys(bodies)) {
+          const body = bodies[k];
+          const dz = body.querySelector(".dropzone");
+          body.innerHTML = "";
+          body.appendChild(dz);
+        }
+
+        const filtered = DATA.items.filter((it) => itemMatchesFilters(it, filters));
+
+        const counts = { BACKLOG: 0, DOING: 0, REVIEW: 0, DONE: 0 };
+
+        for (const item of filtered) {
+          const st = statusMap[item.id] || "BACKLOG";
+          if (!counts[st]) counts[st] = 0;
+          counts[st] += 1;
+          const el = createItemElement(item, statusMap);
+          bodies[st].appendChild(el);
+        }
+
+        for (const st of Object.keys(counts)) {
+          const el = document.querySelector(`[data-count="${st}"]`);
+          if (el) el.textContent = counts[st] || 0;
+        }
+
+        document.getElementById("kpi-epics").textContent = String(DATA.epics.length);
+        document.getElementById("kpi-items").textContent = String(DATA.items.length);
+        document.getElementById("kpi-p0").textContent = String(DATA.items.filter((i) => i.priority === "P0").length);
+      }
+
+      function setupDnD() {
+        const zones = document.querySelectorAll("[data-drop]");
+        zones.forEach((zone) => {
+          zone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            zone.classList.add("dragover");
+            e.dataTransfer.dropEffect = "move";
+          });
+          zone.addEventListener("dragleave", () => {
+            zone.classList.remove("dragover");
+          });
+          zone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            zone.classList.remove("dragover");
+            const id = e.dataTransfer.getData("text/plain");
+            const target = zone.dataset.drop;
+            if (!id || !target) return;
+            const map = loadStatusMap();
+            map[id] = target;
+            saveStatusMap(map);
+            render();
+          });
+        });
+      }
+
+      function exportSnapshot() {
+        const statusMap = loadStatusMap();
+        const snapshot = {
+          generatedAt: new Date().toISOString(),
+          statuses: statusMap,
+          items: DATA.items,
+          epics: DATA.epics
+        };
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "backlog_kanban_snapshot.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+
+      function resetStatuses() {
+        localStorage.removeItem(STORAGE_KEY);
+        render();
+      }
+
+      function wireControls() {
+        const ids = ["q", "type", "prio", "epic"];
+        for (const id of ids) {
+          document.getElementById(id).addEventListener("input", render);
+          document.getElementById(id).addEventListener("change", render);
+        }
+        document.getElementById("reset").addEventListener("click", resetStatuses);
+        document.getElementById("export").addEventListener("click", exportSnapshot);
+      }
+
+      buildEpicSelect();
+      wireControls();
+      setupDnD();
+      render();
+    </script>
+  </body>
+</html>
+
